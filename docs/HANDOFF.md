@@ -28,9 +28,9 @@ fixtures before using it as a reliability gate.
 
 ## 2027-01-02 prompt-cache key boundary fix
 
-- Branch `fix/test-runtime-dependencies` remains at
-  starting HEAD `d0a273b1e2f6ab7343ba9fcf5d4b0247c7401c5c`; local test and fix
-  commits are `f274b290ddf82043d9a41d4fbecc725a8fde15b2` and
+- Branch `fix/test-runtime-dependencies` started at
+  `d0a273b1e2f6ab7343ba9fcf5d4b0247c7401c5c`; local test and fix commits are
+  `f274b290ddf82043d9a41d4fbecc725a8fde15b2` and
   `b210a4e36c14a7d264cd31d82343ac614955b478`. Neither was pushed.
 - Changed paths: `packages/core/llm_cost.py`,
   `tests/unit/test_llm_cost.py`, `docs/EVIDENCE.md`, and `docs/HANDOFF.md`.
