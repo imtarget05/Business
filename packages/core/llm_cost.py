@@ -114,7 +114,8 @@ def _record_cost_metric(rec: dict, cache_hit: bool) -> None:
 
 
 def prompt_cache_key(prompt: str, system: str = "") -> str:
-    return hashlib.sha256(f"{system}|||{prompt}".encode()).hexdigest()
+    key_data = json.dumps([system, prompt], ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(key_data.encode("utf-8")).hexdigest()
 
 
 def prompt_cache_get(key: str) -> str | None:
