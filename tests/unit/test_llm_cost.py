@@ -35,6 +35,12 @@ def test_log_llm_usage_appends_ledger(tmp_path, monkeypatch):
     assert ledger.read_text(encoding="utf-8").strip().endswith("}")
 
 
+def test_prompt_cache_key_distinguishes_prompt_system_boundary():
+    # These distinct pairs collide if the system/prompt boundary is represented
+    # only by a delimiter that can also occur in either input.
+    assert prompt_cache_key("c", "a|||b") != prompt_cache_key("b|||c", "a")
+
+
 def test_prompt_cache_roundtrip(tmp_path, monkeypatch):
     import packages.core.llm_cost as lc
 
