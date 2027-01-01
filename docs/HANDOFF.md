@@ -25,3 +25,25 @@
 Open a reviewable PR for the dependency repair. Separately, replace or isolate
 the job-search gate test's external search path with deterministic offline
 fixtures before using it as a reliability gate.
+
+## 2027-01-02 prompt-cache key boundary fix
+
+- Branch `fix/test-runtime-dependencies` remains at
+  starting HEAD `d0a273b1e2f6ab7343ba9fcf5d4b0247c7401c5c`; local test and fix
+  commits are `f274b290ddf82043d9a41d4fbecc725a8fde15b2` and
+  `b210a4e36c14a7d264cd31d82343ac614955b478`. Neither was pushed.
+- Changed paths: `packages/core/llm_cost.py`,
+  `tests/unit/test_llm_cost.py`, `docs/EVIDENCE.md`, and `docs/HANDOFF.md`.
+- Fixed delimiter ambiguity in `prompt_cache_key` by hashing a compact JSON
+  pair of system/prompt strings. Added a synthetic regression using two
+  distinct pairs that previously generated identical key input.
+- RED: focused test failed with identical old digest
+  `aabcdf4ea60470430288507f06d49a51e310f56e609afed5c48f9d0de80d8df2`.
+  GREEN: focused test passed; existing LLM-cost test module passed all 5 tests.
+  Logs: `checkouts/docs/evidence/business-prompt-cache-key-red-20270102.log`,
+  `business-prompt-cache-key-green-20270102.log`, and
+  `business-llm-cost-module-20270102.log`.
+- Cache-key format change causes old cache entries to miss once. Current
+  `_summarize_food` caller uses a constant system prompt; no end-to-end
+  cross-system cache scenario was tested. Full suite, lint/build, and the
+  previously observed external-search test failure remain unverified here.
