@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
+from types import SimpleNamespace
 import unittest.mock as mock
 
 import pytest
@@ -97,10 +98,47 @@ async def _run_confirm(bot, chat):
 
 
 def test_v2_gate_blocks_auto_send_when_zero_verified():
-    """Real pipeline, 0 VERIFIED -> no gmail_send, user gets an ASK prompt."""
+    """Offline pipeline, 0 VERIFIED -> no gmail_send, user gets an ASK prompt."""
     pytest.importorskip("telegram")
     spy = mock.MagicMock(return_value={"mode": "DRY_RUN", "id": "spy-000", "to": None})
-    with mock.patch("integrations.google_client.gmail_send", spy):
+    capability_calls: list[str] = []
+    web_search_calls: list[object] = []
+
+    async def _context_get(_request):
+        return SimpleNamespace(result={"messages": []})
+
+    async def _web_search(_request):
+        web_search_calls.append(_request)
+        return SimpleNamespace(
+            result={
+                "results": [
+                    {
+                        "url": "https://topcv.vn/viec-lam/mkt.html",
+                        "title": "Marketing Intern - ACME",
+                        "snippet": "Synthetic offline job listing",
+                    }
+                ]
+            }
+        )
+
+    class _Registry:
+        def get_by_capability(self, capability):
+            capability_calls.append(capability)
+            if capability == "context.get":
+                return "context.get", SimpleNamespace(handle=_context_get)
+            if capability == "research.web_search":
+                return "research.web_search", SimpleNamespace(handle=_web_search)
+            raise AssertionError(f"unexpected capability: {capability}")
+
+    container = SimpleNamespace(registry=_Registry())
+    with (
+        mock.patch("integrations.google_client.gmail_send", spy),
+        mock.patch("packages.core.bootstrap.get_container", return_value=container),
+        mock.patch(
+            "agents.monitoring.jobsearch_filters.extract_page_text",
+            new=mock.AsyncMock(return_value=""),
+        ),
+    ):
         bot = _make_bot()
         chat = 1
         bot._pending_jobsearch[chat] = {
@@ -110,6 +148,8 @@ def test_v2_gate_blocks_auto_send_when_zero_verified():
         asyncio.run(_run_confirm(bot, chat))
 
     joined = "\n".join(SENT)
+    assert "research.web_search" in capability_calls
+    assert web_search_calls
     # 1) Must NOT have silently sent email
     assert spy.call_count == 0, f"gmail_send called WITHOUT user consent: {spy.call_args_list}"
     # 2) Must show the honest stats line (V3)
